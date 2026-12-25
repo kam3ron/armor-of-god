@@ -2,7 +2,7 @@
 
 A self-contained, interactive study of **Ephesians 6:10–20** — built for personal faith growth, family Bible study, and deeper engagement with Scripture.
 
-**🔗 Live site:** _(add your GitHub Pages URL here once it's live, e.g. `https://yourusername.github.io/armor-of-god/`)_
+**🔗 Live site:** https://kam3ron.github.io/armor-of-god/
 
 ---
 
