@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');</script>
 <style>
   :root {
     --bronze: #b08d57;
@@ -1150,15 +1151,28 @@
   }
 
   /* Scroll reveal */
-  .reveal {
+  .js .reveal {
     opacity: 0;
     transform: translateY(40px);
     transition: opacity 0.9s ease, transform 0.9s ease;
   }
 
-  .reveal.visible {
+  .js .reveal.visible {
     opacity: 1;
     transform: translateY(0);
+  }
+
+  .armor-card:focus-visible,
+  button:focus-visible,
+  a:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .js .reveal { opacity: 1; transform: none; }
   }
 </style>
 </head>
@@ -1166,7 +1180,7 @@
 
 <nav>
   <div class="nav-brand">The Armor <span>of God</span></div>
-  <button class="menu-toggle" onclick="toggleMenu()">☰</button>
+  <button class="menu-toggle" aria-label="Menu" onclick="toggleMenu()">☰</button>
   <ul class="nav-links" id="navLinks">
     <li><a href="#passage">Scripture</a></li>
     <li><a href="#armor">The Armor</a></li>
@@ -1219,8 +1233,8 @@
 
 <!-- Modal -->
 <div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
-  <div class="modal">
-    <button class="modal-close" onclick="closeModal()">×</button>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="modal-close" aria-label="Close" onclick="closeModal()">×</button>
     <div id="modalContent"></div>
   </div>
 </div>
@@ -1609,7 +1623,13 @@
     const num = String(idx + 1).padStart(2, '0');
     const card = document.createElement('div');
     card.className = 'armor-card';
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-label', `${armor.name}: study deeper`);
     card.onclick = () => openModal(idx);
+    card.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(idx); }
+    };
     card.innerHTML = `
       <div class="armor-icon">
         <span class="armor-number">${num}</span>
@@ -1628,11 +1648,14 @@
   });
 
   // Modal
+  let modalOpener = null;
+
   function openModal(idx) {
+    modalOpener = document.activeElement;
     const armor = armorData[idx];
     const content = document.getElementById('modalContent');
     content.innerHTML = `
-      <h3>${armor.name}</h3>
+      <h3 id="modalTitle">${armor.name}</h3>
       <div class="modal-subtitle">${armor.represents}</div>
 
       <h4>The Ancient Picture</h4>
@@ -1656,11 +1679,14 @@
     `;
     document.getElementById('modal').classList.add('active');
     document.body.style.overflow = 'hidden';
+    document.querySelector('.modal-close').focus();
   }
 
   function closeModal() {
     document.getElementById('modal').classList.remove('active');
     document.body.style.overflow = '';
+    if (modalOpener) modalOpener.focus({ preventScroll: true });
+    modalOpener = null;
   }
 
   document.addEventListener('keydown', (e) => {
@@ -1683,6 +1709,12 @@
       content.style.maxHeight = content.scrollHeight + 'px';
     }
   }
+
+  // Keep an open section from being cut off when the phone is rotated
+  window.addEventListener('resize', () => {
+    const open = document.querySelector('.accordion-item.active .accordion-content');
+    if (open) open.style.maxHeight = open.scrollHeight + 'px';
+  });
 
   // Menu toggle
   function toggleMenu() {
