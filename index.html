@@ -2006,6 +2006,8 @@
     ]
   };
 
+  const scrollMode = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+
   const quizState = {
     foundational: { current: 0, correct: 0, answers: [] },
     intermediate: { current: 0, correct: 0, answers: [] },
@@ -2023,6 +2025,12 @@
     const quiz = quizzes[level];
     const q = quiz[idx];
     const letters = ['A', 'B', 'C', 'D'];
+    // Shuffle so the correct answer is not always in the same spot
+    const order = q.opts.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
     const container = document.getElementById('questions-' + level);
 
     const card = document.createElement('div');
@@ -2032,10 +2040,10 @@
       <div class="question-number">Question ${idx + 1} of ${quiz.length}</div>
       <div class="question-text">${q.q}</div>
       <div class="options">
-        ${q.opts.map((opt, i) => `
-          <button class="option" onclick="answerQuestion('${level}', ${idx}, ${i})">
+        ${order.map((optIdx, i) => `
+          <button class="option" data-opt="${optIdx}" onclick="answerQuestion('${level}', ${idx}, ${optIdx})">
             <span class="letter">${letters[i]}</span>
-            <span>${opt}</span>
+            <span>${q.opts[optIdx]}</span>
           </button>
         `).join('')}
       </div>
@@ -2043,6 +2051,7 @@
         <div class="feedback-label">Insight</div>
         <div class="feedback-text">${q.explain}</div>
         <div class="feedback-ref">— ${q.ref}</div>
+        <div><button class="reset-btn" onclick="nextQuestion('${level}', ${idx}, this)">${idx + 1 < quiz.length ? 'Next Question' : 'See Results'}</button></div>
       </div>
     `;
     container.appendChild(card);
@@ -2061,7 +2070,8 @@
     state.answers[idx] = selected;
     if (isCorrect) state.correct++;
 
-    options.forEach((opt, i) => {
+    options.forEach(opt => {
+      const i = Number(opt.dataset.opt);
       opt.disabled = true;
       if (i === q.correct) {
         opt.classList.add('correct');
@@ -2072,20 +2082,23 @@
       }
     });
 
-    document.getElementById(`feedback-${level}-${idx}`).classList.add('show');
+    const feedback = document.getElementById(`feedback-${level}-${idx}`);
+    feedback.classList.add('show');
+    feedback.scrollIntoView({ behavior: scrollMode, block: 'nearest' });
+  }
 
-    setTimeout(() => {
-      state.current = idx + 1;
-      updateProgress(level);
-      if (state.current < quiz.length) {
-        renderQuestion(level, state.current);
-        setTimeout(() => {
-          document.getElementById(`q-${level}-${state.current}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 100);
-      } else {
-        showResults(level);
-      }
-    }, 900);
+  // Move on only when the reader is done with the explanation
+  function nextQuestion(level, idx, btn) {
+    btn.parentElement.remove();
+    const state = quizState[level];
+    state.current = idx + 1;
+    updateProgress(level);
+    if (state.current < quizzes[level].length) {
+      renderQuestion(level, state.current);
+      document.getElementById(`q-${level}-${state.current}`).scrollIntoView({ behavior: scrollMode, block: 'center' });
+    } else {
+      showResults(level);
+    }
   }
 
   function updateProgress(level) {
@@ -2130,7 +2143,7 @@
       <button class="reset-btn" onclick="resetQuiz('${level}')">Retake This Quiz</button>
     `;
     resultEl.classList.add('show');
-    setTimeout(() => resultEl.scrollIntoView({ behavior: 'smooth', block: 'center' }), 200);
+    setTimeout(() => resultEl.scrollIntoView({ behavior: scrollMode, block: 'center' }), 200);
   }
 
   function resetQuiz(level) {
